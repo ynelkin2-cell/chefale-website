@@ -7,6 +7,9 @@ const OWNER_KEY_HASH = "6e21b77c2ed52de340dcd085eed4d4a1a86701dd1029de1867c7642e
 const COOKIE = "chefale_owner";
 const MAX_SHOWN = 100;
 const MAX_PER_HOUR = 3;
+const MAX_PHOTOS = 3;
+const MAX_PHOTO_BYTES = 1200 * 1024;
+const ID = /^[\w-]{10,60}$/;
 const HOUR = 60 * 60 * 1000;
 
 const open = (name) => getStore({ name, consistency: "strong" });
@@ -36,6 +39,34 @@ async function list(name) {
   return items.filter(Boolean);
 }
 
+// Devuelve las fotos como bytes, o null si alguna no es un JPEG válido.
+function readPhotos(value) {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > MAX_PHOTOS) return null;
+  const photos = value.map((p) => (typeof p === "string" ? Buffer.from(p, "base64") : Buffer.alloc(0)));
+  const valid = photos.every(
+    (b) => b.length > 100 && b.length <= MAX_PHOTO_BYTES && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
+  );
+  return valid ? photos : null;
+}
+
+async function sendPhoto(ref, req) {
+  const [id, n] = ref.split("/");
+  if (!ID.test(id) || !/^[0-2]$/.test(n || "")) return json({ error: "invalid" }, 400);
+  // Antes de aprobar el comentario, solo el dueño puede ver sus fotos.
+  const published = await open("reviews").get(id, { type: "json" });
+  if (!published && !isOwner(req)) return json({ error: "missing" }, 404);
+  const photo = await open("photos").get(`${id}/${n}`, { type: "arrayBuffer" });
+  if (!photo) return json({ error: "missing" }, 404);
+  return new Response(photo, {
+    headers: {
+      "Content-Type": "image/jpeg",
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": published ? "private, max-age=3600" : "no-store",
+    },
+  });
+}
+
 async function submit(data, context) {
   const name = typeof data.name === "string" ? data.name.trim() : "";
   const text = typeof data.text === "string" ? data.text.trim() : "";
@@ -48,6 +79,9 @@ async function submit(data, context) {
   if (data.website || /https?:|www\./i.test(name + " " + text))
     return json({ error: "links" }, 422);
 
+  const photos = readPhotos(data.photos);
+  if (!photos) return json({ error: "photo" }, 400);
+
   const limits = open("review-limits");
   const who = sha(context?.ip || "unknown").toString("hex");
   const now = Date.now();
@@ -57,7 +91,11 @@ async function submit(data, context) {
 
   const date = new Date(now).toISOString();
   const id = `${date.replace(/[:.]/g, "-")}_${randomUUID().slice(0, 8)}`;
-  await open("pending").setJSON(id, { name, stars, text, date });
+  const store = open("photos");
+  await Promise.all(
+    photos.map((b, n) => store.set(`${id}/${n}`, b.buffer.slice(b.byteOffset, b.byteOffset + b.length))),
+  );
+  await open("pending").setJSON(id, { name, stars, text, date, photos: photos.length });
   return json({ id }, 201);
 }
 
@@ -72,13 +110,17 @@ async function approve(id) {
 async function remove(id) {
   await open("pending").delete(id);
   await open("reviews").delete(id);
+  const store = open("photos");
+  await Promise.all([0, 1, 2].map((n) => store.delete(`${id}/${n}`)));
   return json({ ok: true });
 }
 
 export default async (req, context) => {
   try {
     if (req.method === "GET") {
-      if (!new URL(req.url).searchParams.has("admin")) return json(await list("reviews"));
+      const params = new URL(req.url).searchParams;
+      if (params.has("photo")) return await sendPhoto(params.get("photo"), req);
+      if (!params.has("admin")) return json(await list("reviews"));
       if (!isOwner(req)) return json({ error: "owner" }, 401);
       const [pending, published] = await Promise.all([list("pending"), list("reviews")]);
       return json({ pending, published });
@@ -98,7 +140,7 @@ export default async (req, context) => {
       });
     }
     if (!isOwner(req)) return json({ error: "owner" }, 401);
-    if (typeof data.id !== "string" || !/^[\w-]{10,60}$/.test(data.id))
+    if (typeof data.id !== "string" || !ID.test(data.id))
       return json({ error: "invalid" }, 400);
     if (data.action === "approve") return await approve(data.id);
     if (data.action === "remove") return await remove(data.id);
