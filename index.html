@@ -635,7 +635,7 @@ html[dir="rtl"] .instagram-float{right:auto;left:24px;}
   .review-hp{position:absolute;left:-9999px;}
   html[dir="rtl"] .review-hp{left:auto;right:-9999px;}
   .review-form button:disabled{opacity:0.6;cursor:default;}
-  .review-status{font-weight:600;color:var(--herb);margin:12px 0 16px;}
+  .review-status{position:sticky;top:85px;z-index:1;background:var(--paper);padding:8px 0;font-weight:600;color:var(--herb);margin:12px 0 16px;}
   .review-status:empty{display:none;}
   .review-status.error{color:#9b2c1f;}
   .review-card{background:var(--white);border:1px solid var(--line);padding:28px;}
@@ -653,6 +653,18 @@ html[dir="rtl"] .instagram-float{right:auto;left:24px;}
   .star-input label:hover,.star-input label:hover ~ label,.star-input input:checked ~ label{color:var(--sand);}
   .star-input input:focus-visible + label{outline:2px solid var(--herb);outline-offset:1px;}
   .review-form input[type="text"]:focus-visible,.review-form textarea:focus-visible{outline:2px solid var(--herb);outline-offset:1px;}
+  .review-card .photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;}
+  .review-card .photos:empty{display:none;}
+  .review-card .photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;}
+  .photo-pick{display:flex;flex-wrap:wrap;gap:12px;align-items:center;}
+  .photo-pick input{position:absolute;opacity:0;width:1px;height:1px;}
+  .review-form .photo-pick label{margin:0;padding:12px 20px;border:1px solid var(--herb);border-radius:100px;color:var(--herb);cursor:pointer;}
+  .photo-pick input:focus-visible + label{outline:2px solid var(--herb);outline-offset:2px;}
+  .photo-pick input:disabled + label{display:none;}
+  .photo-thumbs{display:contents;}
+  .photo-thumb{position:relative;}
+  .photo-thumb img{width:84px;height:84px;object-fit:cover;border-radius:4px;}
+  .review-form .photo-thumb button{position:absolute;top:-10px;inset-inline-end:-10px;width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--white);font-size:1.1rem;line-height:1;}
   .review-form button{justify-self:start;border:0;cursor:pointer;font-family:inherit;}
   .review-note{font-size:0.9rem;color:#4b483e;}
 </style>
@@ -1038,6 +1050,13 @@ html[dir="rtl"] .instagram-float{right:auto;left:24px;}
           <label for="reviewText" data-i18n="reviews.text">Su comentario</label>
           <textarea id="reviewText" maxlength="800" dir="auto" required></textarea>
         </div>
+        <fieldset>
+          <legend data-i18n="reviews.photos">Fotos (opcional, hasta 3)</legend>
+          <div class="photo-pick">
+            <div class="photo-thumbs" id="photoThumbs"></div>
+            <input type="file" id="reviewPhotos" accept="image/*" multiple><label for="reviewPhotos" data-i18n="reviews.photoAdd">Agregar fotos</label>
+          </div>
+        </fieldset>
         <button type="submit" class="btn-primary" data-i18n="reviews.send">Enviar comentario</button>
         <div class="review-hp" aria-hidden="true"><input type="text" id="reviewWebsite" tabindex="-1" autocomplete="off"></div>
         <p class="review-note" data-i18n="reviews.note">Al enviar se abre WhatsApp con su comentario: mándenos ese mensaje. Cuando lo aprobemos, aparecerá aquí con su nombre.</p>
@@ -1063,7 +1082,7 @@ html[dir="rtl"] .instagram-float{right:auto;left:24px;}
 <script>
 const translations = {
   es: {
-    "nav.comentarios":"Comentarios","reviews.eyebrow":"Comentarios","reviews.name":"Su nombre","reviews.stars":"Su calificación","reviews.text":"Su comentario","reviews.send":"Enviar comentario","reviews.note":"Al enviar se abre WhatsApp con su comentario: mándenos ese mensaje. Cuando lo aprobemos, aparecerá aquí con su nombre.","reviews.formTitle":"Deje su comentario","reviews.empty":"Todavía no hay comentarios. ¡Sea el primero!","reviews.thanks":"¡Gracias! Su comentario aparecerá aquí cuando lo aprobemos.","reviews.error":"No se pudo enviar. Intente de nuevo en un momento.","reviews.links":"Quite los enlaces del comentario e intente de nuevo.","reviews.limit":"Ya envió varios comentarios. Intente de nuevo en una hora.","reviews.close":"Cerrar",
+    "nav.comentarios":"Comentarios","reviews.eyebrow":"Comentarios","reviews.name":"Su nombre","reviews.stars":"Su calificación","reviews.text":"Su comentario","reviews.send":"Enviar comentario","reviews.note":"Al enviar se abre WhatsApp con su comentario: mándenos ese mensaje. Cuando lo aprobemos, aparecerá aquí con su nombre.","reviews.formTitle":"Deje su comentario","reviews.empty":"Todavía no hay comentarios. ¡Sea el primero!","reviews.thanks":"¡Gracias! Su comentario aparecerá aquí cuando lo aprobemos.","reviews.error":"No se pudo enviar. Intente de nuevo en un momento.","reviews.links":"Quite los enlaces del comentario e intente de nuevo.","reviews.limit":"Ya envió varios comentarios. Intente de nuevo en una hora.","reviews.close":"Cerrar","reviews.photos":"Fotos (opcional, hasta 3)","reviews.photoAdd":"Agregar fotos","reviews.photoRemove":"Quitar foto","reviews.photo":"No pudimos usar una de las fotos. Pruebe con otra.",
     "nav.servicios":"Servicios","nav.nosotros":"Nosotros","nav.servicio":"El servicio","nav.kosher":"Kosher","nav.galeria":"Galería","nav.precios":"Precios","nav.cta":"Escribir por WhatsApp",
     "hero.loc":"Chef Kosher Privado y<br>Servicio Completo de Comida<br>Santa Teresa, Costa Rica",
     "hero.h1":"Disfrute Costa Rica.<br><em>Nosotros</em> nos encargamos de la comida.",
@@ -1106,7 +1125,7 @@ const translations = {
     "footer.1":"Che Fa Le — Private Chef","footer.2":"Santa Teresa de Cóbano, Costa Rica"
   },
   en: {
-    "nav.comentarios":"Reviews","reviews.eyebrow":"Reviews","reviews.name":"Your name","reviews.stars":"Your rating","reviews.text":"Your review","reviews.send":"Send review","reviews.note":"WhatsApp will open with your review: please send us that message. Once we approve it, it will appear here with your name.","reviews.formTitle":"Leave a review","reviews.empty":"No reviews yet. Be the first!","reviews.thanks":"Thank you! Your review will appear here once we approve it.","reviews.error":"We couldn't send your review. Please try again in a moment.","reviews.links":"Please remove any links and try again.","reviews.limit":"You've already sent several reviews. Please try again in an hour.","reviews.close":"Close",
+    "nav.comentarios":"Reviews","reviews.eyebrow":"Reviews","reviews.name":"Your name","reviews.stars":"Your rating","reviews.text":"Your review","reviews.send":"Send review","reviews.note":"WhatsApp will open with your review: please send us that message. Once we approve it, it will appear here with your name.","reviews.formTitle":"Leave a review","reviews.empty":"No reviews yet. Be the first!","reviews.thanks":"Thank you! Your review will appear here once we approve it.","reviews.error":"We couldn't send your review. Please try again in a moment.","reviews.links":"Please remove any links and try again.","reviews.limit":"You've already sent several reviews. Please try again in an hour.","reviews.close":"Close","reviews.photos":"Photos (optional, up to 3)","reviews.photoAdd":"Add photos","reviews.photoRemove":"Remove photo","reviews.photo":"We couldn't use one of the photos. Please try another.",
     "nav.servicios":"Services","nav.nosotros":"About Us","nav.servicio":"How It Works","nav.kosher":"Kosher","nav.galeria":"Gallery","nav.precios":"Pricing","nav.cta":"Message on WhatsApp",
     "hero.loc":"Private Kosher Chef &<br>Full Meal Service<br>Santa Teresa, Costa Rica",
     "hero.h1":"Enjoy Costa Rica.<br><em>We'll</em> take care of the food.",
@@ -1149,7 +1168,7 @@ const translations = {
     "footer.1":"Che Fa Le — Private Chef","footer.2":"Santa Teresa de Cóbano, Costa Rica"
   },
   he: {
-    "nav.comentarios":"ביקורות","reviews.eyebrow":"ביקורות","reviews.name":"השם שלכם","reviews.stars":"הדירוג שלכם","reviews.text":"הביקורת שלכם","reviews.send":"שליחת הביקורת","reviews.note":"בשליחה ייפתח וואטסאפ עם הביקורת: שלחו לנו את ההודעה. אחרי שנאשר, היא תופיע כאן עם שמכם.","reviews.formTitle":"כתבו ביקורת","reviews.empty":"עדיין אין ביקורות. היו הראשונים!","reviews.thanks":"תודה! הביקורת תופיע כאן אחרי שנאשר אותה.","reviews.error":"לא הצלחנו לשלוח את הביקורת. נסו שוב בעוד רגע.","reviews.links":"הסירו קישורים מהביקורת ונסו שוב.","reviews.limit":"כבר שלחתם כמה ביקורות. נסו שוב בעוד שעה.","reviews.close":"סגירה",
+    "nav.comentarios":"ביקורות","reviews.eyebrow":"ביקורות","reviews.name":"השם שלכם","reviews.stars":"הדירוג שלכם","reviews.text":"הביקורת שלכם","reviews.send":"שליחת הביקורת","reviews.note":"בשליחה ייפתח וואטסאפ עם הביקורת: שלחו לנו את ההודעה. אחרי שנאשר, היא תופיע כאן עם שמכם.","reviews.formTitle":"כתבו ביקורת","reviews.empty":"עדיין אין ביקורות. היו הראשונים!","reviews.thanks":"תודה! הביקורת תופיע כאן אחרי שנאשר אותה.","reviews.error":"לא הצלחנו לשלוח את הביקורת. נסו שוב בעוד רגע.","reviews.links":"הסירו קישורים מהביקורת ונסו שוב.","reviews.limit":"כבר שלחתם כמה ביקורות. נסו שוב בעוד שעה.","reviews.close":"סגירה","reviews.photos":"תמונות (לא חובה, עד 3)","reviews.photoAdd":"הוספת תמונות","reviews.photoRemove":"הסרת תמונה","reviews.photo":"לא הצלחנו להשתמש באחת התמונות. נסו תמונה אחרת.",
     "nav.servicios":"שירותים","nav.nosotros":"מי אנחנו","nav.servicio":"איך זה עובד","nav.kosher":"כשרות","nav.galeria":"גלריה","nav.precios":"מחירים","nav.cta":"שליחת הודעה בוואטסאפ",
     "hero.loc":"שף כשר פרטי ושירות ארוחות מלא<br>סנטה טרסה, קוסטה ריקה",
     "hero.h1":"תיהנו מקוסטה ריקה.<br><em>אנחנו</em> נדאג לאוכל.",
@@ -1256,12 +1275,26 @@ function reviewCard(r){
   const text = document.createElement('p');
   text.dir = 'auto';
   text.textContent = r.text;
+  const photos = document.createElement('div');
+  photos.className = 'photos';
+  for (let n = 0; n < (r.photos || 0); n++) {
+    const link = document.createElement('a');
+    link.href = REVIEWS_URL + '?photo=' + r.id + '/' + n;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    const img = document.createElement('img');
+    img.src = link.href;
+    img.alt = 'Foto ' + (n + 1) + ' — ' + r.name;
+    img.loading = 'lazy';
+    link.append(img);
+    photos.append(link);
+  }
   const name = document.createElement('cite');
   name.textContent = r.name;
   const date = document.createElement('time');
   date.dateTime = r.date;
   date.textContent = new Date(r.date).toLocaleDateString(document.documentElement.lang, { year: 'numeric', month: 'long' });
-  card.append(stars, text, name, date);
+  card.append(stars, text, photos, name, date);
   return card;
 }
 
@@ -1323,14 +1356,79 @@ const reviewIntro = {
   he: "שלום! אשמח להשאיר את הביקורת הזאת באתר שלכם:"
 };
 
+// ---------- Fotos: se reducen en el teléfono del cliente antes de enviarlas ----------
+const MAX_PHOTOS = 3;
+const photoInput = document.getElementById('reviewPhotos');
+const photoThumbs = document.getElementById('photoThumbs');
+const submitButton = reviewForm.querySelector('button[type="submit"]');
+let photoData = [];
+
+async function shrinkPhoto(file){
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = Math.min(1, 1400 / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    let data;
+    for (const quality of [0.82, 0.6, 0.4]) {
+      data = canvas.toDataURL('image/jpeg', quality);
+      if (data.length < 1500000) break;
+    }
+    return data;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function renderPhotos(){
+  photoThumbs.replaceChildren(...photoData.map((data, n) => {
+    const box = document.createElement('div');
+    box.className = 'photo-thumb';
+    const img = document.createElement('img');
+    img.src = data;
+    img.alt = '';
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.textContent = '×';
+    del.setAttribute('aria-label', translations[document.documentElement.lang]['reviews.photoRemove']);
+    del.addEventListener('click', () => { photoData.splice(n, 1); renderPhotos(); });
+    box.append(img, del);
+    return box;
+  }));
+  photoInput.disabled = photoData.length >= MAX_PHOTOS;
+}
+
+photoInput.addEventListener('change', async () => {
+  const files = [...photoInput.files].slice(0, MAX_PHOTOS - photoData.length);
+  photoInput.value = '';
+  photoInput.disabled = submitButton.disabled = true;
+  setReviewStatus('');
+  let failed = false;
+  for (const file of files) {
+    try { photoData.push(await shrinkPhoto(file)); } catch (err) { failed = true; }
+  }
+  submitButton.disabled = false;
+  renderPhotos();
+  if (failed) setReviewStatus('photo');
+});
+
 reviewForm.addEventListener('submit', async e => {
   e.preventDefault();
-  const button = reviewForm.querySelector('button');
+  const button = submitButton;
   const review = {
     name: document.getElementById('reviewName').value.trim(),
     stars: Number(reviewForm.elements.stars.value),
     text: document.getElementById('reviewText').value.trim(),
-    website: document.getElementById('reviewWebsite').value
+    website: document.getElementById('reviewWebsite').value,
+    photos: photoData.map(data => data.split(',')[1])
   };
   button.disabled = true;
   setReviewStatus('');
@@ -1343,14 +1441,17 @@ reviewForm.addEventListener('submit', async e => {
     const data = await res.json();
     if (res.ok) {
       reviewForm.reset();
+      photoData = [];
+      renderPhotos();
       showReviewForm(false);
       setReviewStatus('thanks');
       const msg = reviewIntro[document.documentElement.lang] + "\n\n" +
         '★'.repeat(review.stars) + '☆'.repeat(5 - review.stars) + "\n" + review.text + "\n— " + review.name +
+        (review.photos.length ? "\n📷 " + review.photos.length : "") +
         "\n\nPara aprobar (solo Che Fa Le):\n" + location.origin + "/aprobar.html?id=" + data.id;
       window.location.href = "https://wa.me/" + reviewWaNumber + "?text=" + encodeURIComponent(msg);
     } else {
-      setReviewStatus(['links', 'limit'].includes(data.error) ? data.error : 'error');
+      setReviewStatus(['links', 'limit', 'photo'].includes(data.error) ? data.error : 'error');
     }
   } catch (err) {
     setReviewStatus('error');

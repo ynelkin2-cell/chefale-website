@@ -17,6 +17,9 @@
   .card.current{border:2px solid #2f4a3d;}
   .stars{color:#b8874a;letter-spacing:.1em;}
   .card p{margin:8px 0;overflow-wrap:anywhere;white-space:pre-line;}
+  .photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0;}
+  .photos:empty{display:none;}
+  .photos img{display:block;width:100%;aspect-ratio:1;object-fit:cover;}
   .actions{display:flex;gap:10px;margin-top:16px;}
   button{font:600 1rem system-ui,sans-serif;min-height:48px;padding:0 22px;border-radius:100px;cursor:pointer;border:1px solid #1c1b17;background:none;color:#1c1b17;}
   button.ok{background:#2f4a3d;border-color:#2f4a3d;color:#fff;}
@@ -62,13 +65,27 @@ function card(r, isPending){
   text.textContent = r.text;
   const name = document.createElement('strong');
   name.textContent = r.name;
+  const photos = document.createElement('div');
+  photos.className = 'photos';
+  for (let n = 0; n < (r.photos || 0); n++) {
+    const link = document.createElement('a');
+    link.href = URL_API + '?photo=' + r.id + '/' + n;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    const img = document.createElement('img');
+    img.src = link.href;
+    img.alt = 'Foto ' + (n + 1) + ' — ' + r.name;
+    img.loading = 'lazy';
+    link.append(img);
+    photos.append(link);
+  }
   const actions = document.createElement('div');
   actions.className = 'actions';
   if (isPending) actions.append(
     button('Aprobar', 'ok', 'approve', r.id, 'Aprobado. Ya está en la página.'),
     button('Rechazar', '', 'remove', r.id, 'Rechazado. No se publicará.'));
   else actions.append(button('Quitar', '', 'remove', r.id, 'Quitado de la página.'));
-  el.append(stars, text, name, actions);
+  el.append(stars, text, photos, name, actions);
   return el;
 }
 
