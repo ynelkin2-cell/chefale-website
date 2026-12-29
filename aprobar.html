@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Aprobar comentarios — Che Fa Le</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:#faf6ee;color:#1c1b17;font:1.05rem/1.55 system-ui,sans-serif;padding:28px 20px 60px;}
+  main{max-width:620px;margin:0 auto;}
+  h1{font:500 1.8rem/1.2 Georgia,serif;}
+  h2{font:500 1.3rem/1.2 Georgia,serif;margin:36px 0 14px;}
+  .card{background:#fff;border:1px solid #ddd4bd;padding:20px;margin-bottom:14px;}
+  .card.current{border:2px solid #2f4a3d;}
+  .stars{color:#b8874a;letter-spacing:.1em;}
+  .card p{margin:8px 0;overflow-wrap:anywhere;white-space:pre-line;}
+  .actions{display:flex;gap:10px;margin-top:16px;}
+  button{font:600 1rem system-ui,sans-serif;min-height:48px;padding:0 22px;border-radius:100px;cursor:pointer;border:1px solid #1c1b17;background:none;color:#1c1b17;}
+  button.ok{background:#2f4a3d;border-color:#2f4a3d;color:#fff;}
+  button:disabled{opacity:.5;}
+  #msg{margin-top:16px;font-weight:600;}
+</style>
+</head>
+<body>
+<main>
+  <h1>Comentarios de clientes</h1>
+  <p id="msg" role="status">Cargando…</p>
+  <div id="lists" hidden>
+    <h2>Por aprobar</h2><div id="pending"></div>
+    <h2>Publicados</h2><div id="published"></div>
+  </div>
+</main>
+<script>
+const URL_API = '/.netlify/functions/reviews';
+const msg = document.getElementById('msg');
+const current = new URLSearchParams(location.search).get('id');
+const post = body => fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+function button(label, cls, action, id, done){
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.className = cls;
+  b.addEventListener('click', async () => {
+    b.parentNode.querySelectorAll('button').forEach(x => x.disabled = true);
+    const res = await post({ action, id }).catch(() => null);
+    await load(res && res.ok ? done : 'No se pudo guardar. Intente de nuevo.');
+  });
+  return b;
+}
+
+function card(r, isPending){
+  const el = document.createElement('article');
+  el.className = 'card' + (isPending && r.id === current ? ' current' : '');
+  const stars = document.createElement('div');
+  stars.className = 'stars';
+  stars.textContent = '★'.repeat(r.stars) + '☆'.repeat(5 - r.stars);
+  const text = document.createElement('p');
+  text.dir = 'auto';
+  text.textContent = r.text;
+  const name = document.createElement('strong');
+  name.textContent = r.name;
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+  if (isPending) actions.append(
+    button('Aprobar', 'ok', 'approve', r.id, 'Aprobado. Ya está en la página.'),
+    button('Rechazar', '', 'remove', r.id, 'Rechazado. No se publicará.'));
+  else actions.append(button('Quitar', '', 'remove', r.id, 'Quitado de la página.'));
+  el.append(stars, text, name, actions);
+  return el;
+}
+
+function fill(id, items, isPending, empty){
+  const box = document.getElementById(id);
+  box.replaceChildren(...items.map(r => card(r, isPending)));
+  if (!items.length) box.textContent = empty;
+}
+
+async function load(note){
+  try {
+    const res = await fetch(URL_API + '?admin', { cache: 'no-store' });
+    if (res.status === 401) {
+      msg.textContent = 'Esta página es solo para Che Fa Le. Abra una vez su enlace privado en este teléfono y vuelva a entrar.';
+      return;
+    }
+    if (!res.ok) throw new Error(res.status);
+    const { pending, published } = await res.json();
+    pending.sort((a, b) => (b.id === current) - (a.id === current));
+    fill('pending', pending, true, 'No hay comentarios por aprobar.');
+    fill('published', published, false, 'Todavía no hay comentarios publicados.');
+    document.getElementById('lists').hidden = false;
+    msg.textContent = note || '';
+  } catch (e) {
+    msg.textContent = 'No se pudo cargar. Revise su conexión e intente de nuevo.';
+  }
+}
+
+(async () => {
+  let note = '';
+  const key = location.hash.slice(1);
+  if (key) {
+    history.replaceState(null, '', location.pathname + location.search);
+    const res = await post({ action: 'login', key }).catch(() => null);
+    note = res && res.ok ? 'Listo: este teléfono ya puede aprobar comentarios.' : '';
+  }
+  load(note);
+})();
+</script>
+</body>
+</html>
